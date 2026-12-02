@@ -1,9 +1,68 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>家族格付けチェック Ver.1.2</title><style>
-*{box-sizing:border-box}body{margin:0;background:#21190f;color:#fff;font-family:system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:20px}h1{text-align:center;color:#ffe29a;letter-spacing:.12em;text-shadow:0 2px 4px #000}button,input,select{font:inherit;padding:9px;border-radius:5px;border:1px solid #bca36c}button{cursor:pointer;background:#f4dfaa;color:#33220b;font-weight:bold}button:disabled{opacity:.45;cursor:default}input,select{max-width:100%;background:#fff;color:#222}.toolbar,.controls,.person{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:6px ridge #f7d46c;background:linear-gradient(125deg,#9e7735,#e5cb83,#b28b40);box-shadow:0 0 24px #0008}.cell{border:1px solid #f8d783;min-height:65px;display:flex;align-items:center;justify-content:center;padding:4px;text-align:center;min-width:0}.head{font-size:clamp(12px,2.3vw,32px);font-weight:900;min-height:85px;color:#171717}.tag{background:linear-gradient(#b72c24,#790d0d);color:white;font-weight:900;font-size:clamp(12px,2vw,28px);width:100%;padding:9px 2px;border:2px solid #e8b96c;overflow-wrap:anywhere;animation:appear .4s ease}@keyframes appear{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}section{background:#382c1c;padding:16px;margin-top:18px;border-radius:10px}h2{color:#ffe29a}#notice{text-align:center;font-size:clamp(20px,4vw,48px);font-weight:bold;min-height:1.5em;color:#ffe29a}.person input{width:150px}.person strong{min-width:110px}.result{font-size:24px;padding:12px;border-bottom:1px solid #a88a50}.hidden{display:none!important}#stage:fullscreen{background:#21190f;padding:3vw;overflow:auto}#stage:fullscreen .board .cell{min-height:9vh}#stage:fullscreen h1{font-size:4vw}.danger{background:#8e201b;color:white}.small{font-size:13px;color:#e1d3b5}dialog{background:#382c1c;color:white;border:2px solid #e5cb83;border-radius:12px;max-width:90vw}dialog::backdrop{background:#0009}
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家族格付けチェック Ver.1.2</title>
+<link rel="stylesheet" href="./css/style.css">
+<script src="./js/app.js" defer></script>
+</head>
+<body>
+<div id="revealScreen" class="hidden" aria-live="polite" aria-atomic="true">
+    <p id="revealText"></p>
+    <img id="revealCard" class="hidden" alt="">
+</div>
+<main id="game">
+    <div class="toolbar"><button id="full">全画面表示</button><button id="sound">効果音 ON</button><button id="reset"
+            class="danger">最初から</button></div>
+    <div id="stage">
+        <h1>格付けチェック</h1>
+        <div id="notice" aria-live="polite">全員一流からスタート！</div>
+        <div id="board" class="board"></div>
+        <p id="startup">起動できない場合はファイルのプレビューではなく、WebサイトとしてSafariで開いてください。</p>
+        <div id="final" class="hidden">
+            <div id="standings" class="scores-scroll"></div>
+            <div class="toolbar"><a class="score-link" href="#question-results">問題別の成績を見る</a></div>
+        </div>
+        <div class="toolbar"><button id="nextStage" class="hidden">次の問題へ</button><button id="exitStage"
+                class="hidden">操作画面へ</button></div>
+    </div>
+    <section id="setup">
+        <h2>参加者設定</h2>
+        <div id="people"></div><button id="add">＋ 参加者追加</button>
+    </section>
+    <section id="quiz">
+        <h2 id="round">第1問</h2>
+        <div class="controls"><label>食材 <input id="food" placeholder="例：牛肉"></label><label>正解 <select id="correct">
+                    <option value="">選択</option>
+                    <option>A</option>
+                    <option>B</option>
+                    <option>C</option>
+                </select></label><label>絶対アカン <select id="bad">
+                    <option value="">なし</option>
+                    <option>A</option>
+                    <option>B</option>
+                    <option>C</option>
+                </select></label></div>
+        <div id="answers"></div>
+        <div class="toolbar"><button id="reveal">正解発表！</button><button id="next" disabled>次の問題</button><button
+                id="finish">最終結果発表</button></div>
+        <p class="small">絶対アカンが「なし」のときはA・Bの二択、設定時はA・B・Cの三択です。正解と絶対アカンは別の選択肢にしてください。</p>
+    </section>
+    <section>
+        <h2>回答履歴</h2>
+        <div id="history">まだ回答がありません。</div>
+    </section>
+    <footer class="sound-credit">効果音提供　<a href="https://otologic.jp">オトロジック</a></footer>
+</main>
+<main id="question-results" class="hidden">
+    <section aria-labelledby="detailsTitle">
+        <h1 id="detailsTitle" tabindex="-1">問題別の成績</h1>
+        <div id="questionScores" class="scores-scroll"></div>
+        <div class="toolbar"><a class="score-link" href="#final">最終結果へ戻る</a></div>
+    </section>
+</main>
 
-body{overscroll-behavior:none}button,select,input{font-size:16px;min-height:44px}button{touch-action:manipulation}body.presentation main{padding:8px}body.presentation main>section,body.presentation main>.toolbar{display:none}body.presentation #exitStage{display:block!important}body.presentation #nextStage:not(.hidden){display:block!important}body.presentation #stage{min-height:90vh;min-height:90dvh}body.presentation h1{font-size:clamp(18px,4vw,40px);margin:4px}body.presentation #notice{font-size:clamp(16px,3vw,32px);margin:4px}body.presentation .cell{min-height:0;padding:2px}body.presentation .head{min-height:36px}body.presentation .tag{padding:3px 1px}body.presentation .board{grid-auto-rows:minmax(22px,auto)}body.presentation #exitStage{margin-left:auto;min-height:32px;font-size:12px;opacity:.7}@media(max-width:600px){main{padding:10px}section{padding:12px}.cell{min-height:38px}.head{min-height:55px;font-size:11px}.tag{font-size:12px;padding:4px 0}.person strong{min-width:65px}.person input{width:130px}.controls label{display:flex;align-items:center;gap:6px}.controls{align-items:stretch;flex-direction:column}h1{font-size:23px}}@media(orientation:landscape){body.presentation .board{grid-auto-rows:minmax(20px,1fr);max-height:none}body.presentation .head{font-size:clamp(12px,2.5vw,26px)}body.presentation .tag{font-size:clamp(12px,2vw,24px)}body.presentation .result{padding:5px;font-size:18px}}
-</style><main><div class="toolbar"><button id="full">全画面表示</button><button id="sound">効果音 ON</button><button id="reset" class="danger">最初から</button></div><div id="stage"><h1>家族格付けチェック</h1><div id="notice" aria-live="polite">全員 一流からスタート！</div><div id="board" class="board"></div><p id="startup" style="color:#ffe29a">起動できない場合はファイルのプレビューではなく、WebサイトとしてSafariで開いてください。</p><div id="final" class="hidden"></div><div class="toolbar"><button id="nextStage" class="hidden">次の問題へ</button><button id="exitStage" class="hidden">操作画面へ</button></div></div><section id="setup"><h2>参加者設定</h2><div id="people"></div><button id="add">＋ 参加者追加</button></section><section id="quiz"><h2 id="round">第1問</h2><div class="controls"><label>食材 <input id="food" placeholder="例：牛肉"></label><label>正解 <select id="correct"><option value="">選択</option><option>A</option><option>B</option></select></label><label>絶対アカン <select id="bad"><option value="">なし</option><option>A</option><option>B</option><option>C</option></select></label></div><div id="answers"></div><div class="toolbar"><button id="reveal">正解発表！</button><button id="next" disabled>次の問題</button><button id="finish">最終結果発表</button></div><p class="small">通常はA/Bの二択。Cを絶対アカンに設定すると三択になります。正解と絶対アカンは別の選択肢にしてください。</p></section><section><h2>回答履歴</h2><div id="history">まだ回答がありません。</div></section></main><script>
-const $=id=>document.getElementById(id), ranks=['一流家族','普通家族','二流家族','三流家族','そっくりさん','映す価値なし'], colors=['#e9c34f','#c7cbd0','#159bb8','#eee','#e88a38','#222'];let p=[{name:'父',rank:0},{name:'母',rank:0},{name:'私',rank:0},{name:'弟',rank:0}],round=1,done=false,finished=false,sound=true,history=[],answers=[];function clear(e){while(e.firstChild)e.removeChild(e.firstChild)}function replace(e,...nodes){clear(e);nodes.forEach(n=>e.appendChild(n))}function el(tag,txt,cls){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}function board(){let b=$('board');clear(b);ranks.forEach((r,i)=>{let e=el('div',r,'cell head');e.style.background=colors[i];if(i===2||i===5)e.style.color='white';b.append(e)});p.forEach(x=>{ranks.forEach((r,i)=>{let c=el('div',undefined,'cell');if(x.rank===i&&i!==5)c.append(el('div',x.name,'tag'));b.append(c)})})}function render(){board();clear($('people'));clear($('answers'));p.forEach((x,i)=>{let row=el('div',undefined,'person'),input=el('input');input.value=x.name;input.disabled=history.length>0||finished;input.oninput=()=>{x.name=input.value;board();$('answername'+i).textContent=x.name};let del=el('button','削除');del.disabled=p.length<=1||history.length>0||finished;del.onclick=()=>{p.splice(i,1);answers.splice(i,1);render()};row.append(input,del);$('people').append(row);let a=el('div',undefined,'person'),n=el('strong',x.name);n.id='answername'+i;a.append(n);let s=el('select');['','A','B',...($('bad').value==='C'?['C']:[])].forEach(v=>{let o=el('option',v||'未回答');o.value=v;s.append(o)});s.value=answers[i]||'';s.disabled=done||finished||x.rank===5;s.onchange=()=>answers[i]=s.value;a.append(s);$('answers').append(a)});$('add').disabled=history.length>0||finished||p.length>=12;$('round').textContent='第'+round+'問';$('reveal').disabled=done||finished;$('next').disabled=!done||finished;$('finish').disabled=finished||!history.length;$('nextStage').classList.toggle('hidden',!done||finished);for(let id of ['food','correct','bad'])$(id).disabled=done||finished;}
-let audio;function tone(bad){if(!sound)return;try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();let play=function(){let notes=bad?[440,330,220,110]:[523,659,784,1047];notes.forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.16;o.type=bad?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.31)})};if(audio.state==="running")play();else audio.resume().then(play).catch(function(){});}catch(e){}}
-$('add').onclick=()=>{p.push({name:'参加者'+(p.length+1),rank:0});render()};$('bad').onchange=()=>{if($('bad').value!=='C')answers=answers.map(a=>a==='C'?'':a);render()};$('reveal').onclick=()=>{let c=$('correct').value,b=$('bad').value;if(!c||c===b){alert('正解と絶対アカンを確認してください');return}if(p.some((x,i)=>x.rank<5&&!answers[i])){alert('全員の回答を入力してください');return}let down=false,lines=[];p.forEach((x,i)=>{if(x.rank===5)return;let a=answers[i],d=a===c?0:a===b?2:1;x.rank=Math.min(5,x.rank+d);down=down||d>0;lines.push(x.name+'：'+a+' '+(d?'↓'+d:'正解'))});history.push('第'+round+'問 '+($('food').value||'食材')+' ／ 正解 '+c+' ／ '+lines.join('　'));replace($('history'),...history.map(h=>el('p',h)));done=true;$('notice').textContent='正解は '+c+'！';tone(down);render();presentation(true)};function next(){round++;done=false;answers=[];$('food').value='';$('correct').value='';$('bad').value='';$('notice').textContent='第'+round+'問';render();presentation(false)}$('next').onclick=$('nextStage').onclick=next;$('finish').onclick=()=>{if(!done&&answers.some(Boolean)&&!confirm('未発表の回答を破棄して終了しますか？'))return;finished=true;$('notice').textContent='最終結果発表！';$('board').classList.add('hidden');$('final').classList.remove('hidden');replace($('final'),...[...p].sort((a,b)=>a.rank-b.rank).map(x=>el('div',x.name+'　｜　'+ranks[x.rank],'result')));tone(false);render();presentation(true)};$('sound').onclick=()=>{sound=!sound;$('sound').textContent='効果音 '+(sound?'ON':'OFF');if(sound)tone(false)};function presentation(on){document.body.classList.toggle('presentation',on);$('exitStage').classList.toggle('hidden',!on);window.scrollTo(0,0)}$('full').textContent='テレビ表示';$('full').onclick=()=>presentation(true);$('exitStage').onclick=()=>presentation(false);$('reset').onclick=()=>{if(confirm('全結果をリセットしますか？'))location.reload()};render();$("startup").style.display="none";
-</script></html>
+
+</body>
+</html>
