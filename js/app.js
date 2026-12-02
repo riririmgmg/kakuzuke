@@ -1,4 +1,7 @@
-const $ = id => document.getElementById(id), ranks = ['神の舌', '上流階級', '普通', '三流', '下民', '犬以下'], colors = ['#e9c34f', '#c7cbd0', '#159bb8', '#eee', '#e88a38', '#222']; let p = [{ name: '父', rank: 0 }, { name: '母', rank: 0 }, { name: '私', rank: 0 }, { name: '弟', rank: 0 }], round = 1, done = false, finished = false, revealing = false, sound = true, history = [], answers = []; function clear(e) { while (e.firstChild) e.removeChild(e.firstChild) } function replace(e, ...nodes) { clear(e); nodes.forEach(n => e.appendChild(n)) } function el(tag, txt, cls) { let e = document.createElement(tag); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e } function board(slidingToLastRank = new Set()) { let b = $('board'); clear(b); ranks.forEach((r, i) => { let e = el('div', r, 'cell head'); e.style.background = colors[i]; if (i === 2 || i === 5) e.style.color = 'white'; b.append(e) }); p.forEach(x => { ranks.forEach((r, i) => { let c = el('div', undefined, 'cell'); if (x.rank === i) {
+const $ = id => document.getElementById(id), ranks = ['神の舌', '上流階級', '普通', '三流', '下民', '犬以下'], colors = ['#e9c34f', '#c7cbd0', '#159bb8', '#eee', '#e88a38', '#222']; let p = [{ name: '父', rank: 0 }, { name: '母', rank: 0 }, { name: '私', rank: 0 }, { name: '弟', rank: 0 }], round = 1, done = false, finished = false, revealing = false, sound = true, history = [], answers = [];
+let hostOnly = null;
+const latestQuestion = () => history[history.length - 1];
+const pendingHosts = () => latestQuestion()?.hosts ?? []; function clear(e) { while (e.firstChild) e.removeChild(e.firstChild) } function replace(e, ...nodes) { clear(e); nodes.forEach(n => e.appendChild(n)) } function el(tag, txt, cls) { let e = document.createElement(tag); if (txt !== undefined) e.textContent = txt; if (cls) e.className = cls; return e } function board(slidingToLastRank = new Set()) { let b = $('board'); clear(b); ranks.forEach((r, i) => { let e = el('div', r, 'cell head'); e.style.background = colors[i]; if (i === 2 || i === 5) e.style.color = 'white'; b.append(e) }); p.forEach(x => { ranks.forEach((r, i) => { let c = el('div', undefined, 'cell'); if (x.rank === i) {
         const tag = el('div', undefined, 'tag');
         if (i === 5 && !slidingToLastRank.has(x)) {
             const image = el('img', undefined, 'eliminated-image');
@@ -13,7 +16,27 @@ const $ = id => document.getElementById(id), ranks = ['神の舌', '上流階級
     } b.append(c) }) }) } function render(slidingToLastRank) {
     const hasBadChoice = Boolean($('bad').value);
     $('correct').querySelector('option:last-child').disabled = !hasBadChoice;
-    board(slidingToLastRank); clear($('people')); clear($('answers')); p.forEach((x, i) => { let row = el('div', undefined, 'person'), input = el('input'); input.value = x.name; input.disabled = history.length > 0 || finished; input.oninput = () => { x.name = input.value; board(); $('answername' + i).textContent = x.name }; let del = el('button', '削除'); del.disabled = p.length <= 1 || history.length > 0 || finished; del.onclick = () => { p.splice(i, 1); answers.splice(i, 1); render() }; row.append(input, del); $('people').append(row); let a = el('div', undefined, 'person'), n = el('strong', x.name); n.id = 'answername' + i; a.append(n); let s = el('select');['', 'A', 'B', ...(hasBadChoice ? ['C'] : [])].forEach(v => { let o = el('option', v || '未回答'); o.value = v; s.append(o) }); s.value = answers[i] || ''; s.disabled = revealing || done || finished; s.onchange = () => answers[i] = s.value; a.append(s); $('answers').append(a) }); $('add').disabled = history.length > 0 || finished || p.length >= 12; $('round').textContent = '第' + round + '問'; $('reveal').disabled = revealing || done || finished; $('next').disabled = !done || finished; $('finish').disabled = revealing || finished || !history.length; $('nextStage').classList.toggle('hidden', !done || finished); for (let id of ['food', 'correct', 'bad']) $(id).disabled = done || finished; }
+    board(slidingToLastRank); clear($('people')); clear($('answers')); p.forEach((x, i) => { let row = el('div', undefined, 'person'), input = el('input'); input.value = x.name; input.disabled = history.length > 0 || finished; input.oninput = () => { x.name = input.value; board(); $('answername' + i).textContent = x.name }; let del = el('button', '削除'); del.disabled = p.length <= 1 || history.length > 0 || finished; del.onclick = () => { p.splice(i, 1); answers.splice(i, 1); render() }; row.append(input, del); $('people').append(row); let a = el('div', undefined, 'person'), n = el('strong', x.name); n.id = 'answername' + i; a.append(n); let s = el('select');['', 'A', 'B', ...(hasBadChoice ? ['C'] : []), ...(!hostOnly ? ['host'] : [])].forEach(v => { let o = el('option', v === 'host' ? '出題者' : v || '未回答'); o.value = v; s.append(o) }); s.value = answers[i] || '';
+        s.disabled = revealing || done || finished;
+        s.onchange = () => answers[i] = s.value;
+        a.append(hostOnly && !hostOnly.includes(i) ? el('span', '対象外') : s); $('answers').append(a) }); $('add').disabled = history.length > 0 || finished || p.length >= 12; const questionLabel = '第' + round + '問' + (hostOnly ? '（出題者のみ）' : '');
+    const needsHostQuestion = pendingHosts().length > 0;
+    const canAdvance = done && !revealing && !finished;
+    $('round').textContent = questionLabel;
+    $('reveal').disabled = revealing || done || finished;
+    $('reveal').textContent = hostOnly ? '出題者のみの正解発表！' : '正解発表！';
+    $('next').disabled = $('nextStage').disabled = !canAdvance || needsHostQuestion;
+    $('nextStage').classList.toggle('hidden', !canAdvance);
+    for (const id of ['hostStage', 'hostQuestion']) {
+        $(id).classList.toggle('hidden', !canAdvance || !needsHostQuestion);
+    }
+    $('finish').disabled = revealing || finished || !history.length || needsHostQuestion || Boolean(hostOnly && !done);
+    $('undoReveal').disabled = revealing || finished || !history.length;
+    $('questionStatus').textContent = needsHostQuestion
+        ? '回答数をそろえるため、' + pendingHosts().map(index => p[index].name).join('、') + 'の出題者専用問題を採点してください。'
+        : '';
+    for (const id of ['food', 'correct', 'bad']) $(id).disabled = revealing || done || finished;
+}
     const answerCards = new Map(['A', 'B', 'C'].map(letter => {
     const image = new Image();
     image.src = './assets/images/card-' + letter.toLowerCase() + '.png';
@@ -115,16 +138,27 @@ function showResults() {
     });
     replace($('standings'), scoreTable(['順位', '参加者', '正解', '不正解', '最終ランク'], rows));
 
-    const questions = history.map(question => [
-        '第' + question.round + '問 ' + question.food,
-        question.correct,
-        ...question.responses.map(attempt => {
-            if (!attempt) return el('span', '脱落後', 'score-absent');
-            return el('span', attempt.answer + ' ' + (attempt.correct ? '○ 正解' : '× 不正解'),
-                attempt.correct ? 'score-correct' : 'score-incorrect');
+    const rounds = new Map();
+    for (const question of history) {
+        if (!question.hostOnly) {
+            rounds.set(question.round, { food: question.food, outcomes: [] });
+        }
+        const { outcomes } = rounds.get(question.round);
+        question.responses.forEach((attempt, index) => {
+            if (!attempt) return;
+            outcomes[index] = attempt.correct ? ['正解', 'score-correct']
+                : attempt.answer === question.bad ? ['絶対アカン', 'score-bad']
+                : ['不正解', 'score-incorrect'];
+        });
+    }
+    const questions = Array.from(rounds, ([round, { food, outcomes }]) => [
+        '第' + round + '問 ' + food,
+        ...p.map((_, index) => {
+            const [label, className] = outcomes[index] ?? [];
+            return el('span', label, className);
         })
     ]);
-    replace($('questionScores'), scoreTable(['問題', '正解', ...p.map(player => player.name)], questions));
+    replace($('questionScores'), scoreTable(['問題', ...p.map(player => player.name)], questions));
 }
 
 function updateResultPage() {
@@ -174,7 +208,24 @@ function tone() {
 };
 $('reveal').onclick = async () => {
     if (revealing || done || finished) return;
-    let c = $('correct').value, b = $('bad').value; if (!c || c === b) { alert('正解と絶対アカンを確認してください'); return } if (p.some((_, i) => !answers[i])) { alert('全員の回答を入力してください'); return } revealing = true;
+    const c = $('correct').value, b = $('bad').value;
+    if (!c || c === b) {
+        alert('正解と絶対アカンを確認してください');
+        return;
+    }
+    const eligible = hostOnly ?? p.map((_, index) => index);
+    if (eligible.some(index => !answers[index])) {
+        alert('回答者の回答を入力してください。出題者は「出題者」を選んでください。');
+        return;
+    }
+    const hosts = hostOnly ? [] : eligible.filter(index => answers[index] === 'host');
+    if (hosts.length === eligible.length) {
+        alert('回答者を1人以上設定してください');
+        return;
+    }
+    const draft = { round, foodInput: $('food').value, correct: c, bad: b,
+        answers: [...answers], hostOnly, previousRanks: p.map(player => player.rank) };
+    revealing = true;
     $('reveal').disabled = true;
     $('exitStage').disabled = true;
     if (sound) {
@@ -216,9 +267,10 @@ $('reveal').onclick = async () => {
                 tag.dataset.player, tag.getBoundingClientRect().left
             ])
         );
-        const food = $('food').value || '食材';
+        const food = draft.foodInput || '食材';
         const slidingToLastRank = new Set();
         const responses = p.map((player, index) => {
+            if (!eligible.includes(index) || hosts.includes(index)) return null;
             const answer = answers[index];
             const correct = answer === c;
             const previousRank = player.rank;
@@ -227,14 +279,8 @@ $('reveal').onclick = async () => {
             if (previousRank < 5 && player.rank === 5) slidingToLastRank.add(player);
             return { answer, correct, drop: player.rank - previousRank };
         });
-        history.push({ round, food, correct: c, responses });
-        const latest = history[history.length - 1];
-        const lines = latest.responses.map((attempt, index) => {
-            const outcome = attempt.correct ? '正解' : '不正解' + (attempt.drop ? ' ↓' + attempt.drop : '');
-            return p[index].name + '：' + attempt.answer + ' ' + outcome;
-        });
-        if (history.length === 1) clear($('history'));
-        $('history').append(el('p', '第' + round + '問 ' + food + ' ／ 正解 ' + c + ' ／ ' + lines.join('　')));
+        history.push({ ...draft, food, hosts, responses });
+        renderHistory();
         render(slidingToLastRank);
         const slides = slideRanks(previousPositions);
         if (responses.some(attempt => attempt?.drop)) {
@@ -256,8 +302,63 @@ $('reveal').onclick = async () => {
         $('exitStage').disabled = false;
         render();
     }
-}; function next() { round++; done = false; answers = []; $('food').value = ''; $('correct').value = ''; $('bad').value = ''; $('notice').textContent = '第' + round + '問'; render(); presentation(false) } $('next').onclick = $('nextStage').onclick = next; $('finish').onclick = async () => {
+}; function renderHistory() {
+    if (!history.length) {
+        $('history').textContent = 'まだ回答がありません。';
+        return;
+    }
+    replace($('history'), ...history.map(question => {
+        const lines = question.responses.map((attempt, index) => {
+            if (!attempt) return p[index].name + '：' + (question.hosts.includes(index) ? '出題者' : '対象外');
+            const outcome = attempt.correct ? '正解' : '不正解' + (attempt.drop ? ' ↓' + attempt.drop : '');
+            return p[index].name + '：' + attempt.answer + ' ' + outcome;
+        });
+        const label = '第' + question.round + '問' + (question.hostOnly ? '（出題者のみ）' : '');
+        return el('p', label + ' ' + question.food + ' ／ 正解 ' + question.correct + ' ／ ' + lines.join('　'));
+    }));
+}
+
+function startQuestion(onlyHosts) {
+    if (!done || revealing || finished) return;
+    const hosts = pendingHosts();
+    if (Boolean(hosts.length) !== onlyHosts) return;
+    if (!onlyHosts) round++;
+    hostOnly = onlyHosts ? [...hosts] : null;
+    done = false;
+    answers = [];
+    $('food').value = latestQuestion().foodInput;
+    $('correct').value = $('bad').value = '';
+    $('notice').textContent = '第' + round + '問' + (hostOnly ? '（出題者のみ）' : '');
+    render();
+    presentation(false);
+}
+
+$('next').onclick = $('nextStage').onclick = () => startQuestion(false);
+$('hostQuestion').onclick = $('hostStage').onclick = () => startQuestion(true);
+$('undoReveal').onclick = () => {
     if (revealing || finished || !history.length) return;
+    if (!done && answers.some(Boolean) && !confirm('入力中の回答を破棄して、直前の発表を取り消しますか？')) return;
+    const question = history.pop();
+    round = question.round;
+    hostOnly = question.hostOnly;
+    answers = [...question.answers];
+    p.forEach((player, index) => { player.rank = question.previousRanks[index]; });
+    $('food').value = question.foodInput;
+    $('correct').value = question.correct;
+    $('bad').value = question.bad;
+    done = false;
+    $('notice').textContent = '第' + round + '問' + (hostOnly ? '（出題者のみ）' : '');
+    renderHistory();
+    render();
+    presentation(false);
+};
+$('finish').onclick = async () => {
+    if (revealing || finished || !history.length || pendingHosts().length || (hostOnly && !done)) return;
+    const counts = p.map((_, index) => history.filter(question => question.responses[index]).length);
+    if (!counts.every(count => count === counts[0])) {
+        alert('全員の回答数をそろえてから最終結果を発表してください。');
+        return;
+    }
     if (!done && answers.some(Boolean) && !confirm('未発表の回答を破棄して終了しますか？')) return;
 
     revealing = true;

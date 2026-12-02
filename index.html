@@ -24,7 +24,7 @@
             <div id="standings" class="scores-scroll"></div>
             <div class="toolbar"><a class="score-link" href="#question-results">問題別の成績を見る</a></div>
         </div>
-        <div class="toolbar"><button id="nextStage" class="hidden">次の問題へ</button><button id="exitStage"
+        <div class="toolbar"><button id="nextStage" class="hidden">次の問題</button><button id="hostStage" class="hidden">出題者のみ問題に答える</button><button id="exitStage"
                 class="hidden">操作画面へ</button></div>
     </div>
     <section id="setup">
@@ -46,7 +46,10 @@
                 </select></label></div>
         <div id="answers"></div>
         <div class="toolbar"><button id="reveal">正解発表！</button><button id="next" disabled>次の問題</button><button
-                id="finish">最終結果発表</button></div>
+                id="finish">最終結果発表</button>
+            <button id="hostQuestion" class="hidden">出題者のみ問題に答える</button>
+            <button id="undoReveal" disabled>直前の発表を取り消して修正</button></div>
+        <p id="questionStatus" class="small" aria-live="polite"></p>
         <p class="small">絶対アカンが「なし」のときはA・Bの二択、設定時はA・B・Cの三択です。正解と絶対アカンは別の選択肢にしてください。</p>
     </section>
     <section>

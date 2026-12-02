@@ -197,7 +197,7 @@ button:disabled { opacity: .5; cursor: default; }
 
 .score-correct { color: #a9edc1; }
 .score-incorrect { color: #ffabb0; }
-.score-absent { color: #c7bdca; }
+.score-bad { color: #ffd183; font-weight: 750; }
 
 .score-link {
   display: inline-block;
